@@ -25,6 +25,15 @@ if (strpos($dbHostInfo, '://') !== false) {
     if (isset($uriParts['port'])) {
         $portPart = ";port={$uriParts['port']}";
     }
+    if (isset($uriParts['user']) && empty($dbUser)) {
+        $dbUser = $uriParts['user'];
+    }
+    if (isset($uriParts['pass']) && empty($dbPass)) {
+        $dbPass = $uriParts['pass'];
+    }
+    if (isset($uriParts['path']) && empty($dbName)) {
+        $dbName = ltrim($uriParts['path'], '/');
+    }
 } else {
     $dbHost = $dbHostInfo;
     if (!empty($dbPort)) {
@@ -45,9 +54,10 @@ if ($dbSsl) {
         if (defined('PDO::MYSQL_ATTR_SSL_CA')) {
             $dbOptions[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
         }
-        if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
-            $dbOptions[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-        }
+    }
+    // Disable server cert verification for Aiven managed SSL (no CA file needed)
+    if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+        $dbOptions[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
     }
 }
 
