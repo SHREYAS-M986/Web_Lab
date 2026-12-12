@@ -8,13 +8,22 @@
  *   - PDO prepared statements
  *   - Fee calculation on server (never trust client)
  *   - Duplicate email + event rejection
- *   - Post/Redirect/Get pattern with cookie redirects
- *   - Form error persistence via signed cookies
+ *   - JSON responses for AJAX (replaces redirect/HTML error pages)
  *   - Registration access verification via cookies
  */
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/functions.php';
+
+// ---------------------------------------------------------------------------
+// JSON response helper
+// ---------------------------------------------------------------------------
+function jsonResponse($data, $status = 200) {
+    http_response_code($status);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+    exit;
+}
 
 // ---------------------------------------------------------------------------
 // Initialise: CSRF check, config (no session_start!)
@@ -25,12 +34,7 @@ $csrfTokenFromCookie = getCookieVal('registration_csrf');
 $csrfTokenFromPost = $_POST['csrf_token'] ?? '';
 
 if (!isset($csrfTokenFromPost) || $csrfTokenFromPost !== $csrfTokenFromCookie) {
-    // Invalid or missing CSRF — redirect back with error via cookie
-    $errors = $_COOKIE['reg_errors'] ?? [];
-    $errorMsg = 'invalid_csrf';
-    setCookieSecure('reg_errors', json_encode(array_merge($errors, ['invalid_csrf' => 'Invalid CSRF token. Please try again.'])), 3600);
-    header('Location: /?error=invalid_csrf');
-    exit;
+    jsonResponse(['success' => false, 'message' => 'Invalid CSRF token. Please try again.'], 400);
 }
 
 // --- Config & Database ---
@@ -38,13 +42,9 @@ $cfg = getConfig();
 try {
     $db = getDb();
 } catch (PDOException $e) {
-    require_once __DIR__ . '/error.php';
-    exit;
+    error_log("Database connection failed: " . $e->getMessage());
+    jsonResponse(['success' => false, 'message' => 'Database connection error. Please try again later.'], 500);
 }
-
-// Rotate CSRF token for next form (set new cookie)
-$newCsrfToken = bin2hex(random_bytes(32));
-setCookieSecure('registration_csrf', $newCsrfToken, 3600);
 
 // --- Form Data (sanitised) ---
 $form = [
@@ -139,40 +139,13 @@ if (empty($_POST['terms'])) {
     $errors['terms'] = 'You must agree to the terms and conditions';
 }
 
-// --- If validation errors, return to form with values kept via cookies ---
+// --- If validation errors, return JSON ---
 if (!empty($errors)) {
-    // Set old values for form repopulation
-    $oldName = $form['full_name'];
-    $oldEmail = $form['email'];
-    $oldMobile = $form['mobile_number'];
-    $oldAddress = $form['address'];
-    $oldCity = $form['city'];
-    $oldState = $form['state'];
-    $oldPincode = $form['pincode'];
-    $oldGender = $form['gender'];
-    $oldCollege = $form['college_organisation'];
-
-    // Store errors and old values in signed cookie (not session)
-    $errorCookie = [];
-    foreach ($errors as $field => $message) {
-        $errorCookie[$field] = $message;
-    }
-    setCookieSecure('reg_errors', json_encode($errorCookie), 3600);
-
-    // Store old values in cookies (short-lived, 1 hour)
-    setCookieSecure('old_full_name', $oldName, 3600);
-    setCookieSecure('old_email', $oldEmail, 3600);
-    setCookieSecure('old_mobile_number', $oldMobile, 3600);
-    setCookieSecure('old_address', $oldAddress, 3600);
-    setCookieSecure('old_city', $oldCity, 3600);
-    setCookieSecure('old_state', $oldState, 3600);
-    setCookieSecure('old_pincode', $oldPincode, 3600);
-    setCookieSecure('old_gender', $oldGender, 3600);
-    setCookieSecure('old_college_organisation', $oldCollege, 3600);
-
-    // Redirect back to index with error flag
-    header('Location: /?error=validation');
-    exit;
+    jsonResponse([
+        'success' => false,
+        'errors' => $errors,
+        'message' => reset($errors),
+    ], 400);
 }
 
 // --- Calculate Total Fee from Server (NEVER trust client total) ---
@@ -228,20 +201,20 @@ $stmt->bindParam(':pincode', $form['pincode'], PDO::PARAM_STR);
 $stmt->bindParam(':events', $eventsJson, PDO::PARAM_STR);
 $stmt->bindParam(':fee', $form['total_fee'], PDO::PARAM_STR);
 $stmt->bindParam(':paymode', $form['payment_mode'], PDO::PARAM_STR);
-$stmt->bindParam(':csrf', $newCsrfToken, PDO::PARAM_STR);
+$stmt->bindParam(':csrf', $csrfTokenFromPost, PDO::PARAM_STR);
 $stmt->bindParam(':ip', $ipAddress, PDO::PARAM_STR);
 $stmt->bindParam(':ua', $userAgent, PDO::PARAM_STR);
 
 try {
     $stmt->execute();
-    $registrationId = $form['registration_id'] ?? $registrationId;
 } catch (PDOException $e) {
     error_log("Registration DB error: " . $e->getMessage());
-    die('Database error. Please try again later.');
+    jsonResponse(['success' => false, 'message' => 'Database error. Please try again later.'], 500);
 }
 
-// --- Post/Redirect/Get: Redirect to confirmation page ---
-// Pass registration ID as query parameter (will be verified via cookie on confirmation page)
-$confirmUrl = 'confirmation.php?reg=' . urlencode($registrationId);
-header('Location: ' . $confirmUrl);
-exit;
+// --- Rotate CSRF token for next form ---
+$newCsrfToken = bin2hex(random_bytes(32));
+setCookieSecure('registration_csrf', $newCsrfToken, 3600);
+
+// --- JSON Success Response ---
+jsonResponse(['success' => true, 'registration_id' => $registrationId], 200);

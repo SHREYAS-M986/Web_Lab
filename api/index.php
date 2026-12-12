@@ -23,6 +23,11 @@ if (!$csrfToken) {
     setCookieSecure('registration_csrf', $csrfToken, 3600);
 }
 
+// Clear form error/old-value cookies before any output (headers not yet sent)
+if (hasValidationErrors()) {
+    clearFormState();
+}
+
 // Fetch events from database
 $events = $db->query("SELECT * FROM events ORDER BY id ASC")->fetchAll();
 // Normalise types for JS: PDO returns strings; form.js calls .toFixed() on fee.
