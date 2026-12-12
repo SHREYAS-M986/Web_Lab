@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "functions": {
+    "api/*.php": {
+      "runtime": "vercel-php@0.9.0"
+    }
+  },
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "/assets/$1" },
+    { "src": "/confirmation.php", "dest": "/api/confirmation.php" },
+    { "src": "/submit.php", "dest": "/api/submit.php" },
+    { "src": "/(.*)", "dest": "/api/index.php" }
+  ]
+}

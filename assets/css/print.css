@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Print Stylesheet for Event Registration Confirmation Tickets
+   ========================================================================== */
+
+/* General print settings */
+@page {
+    size: A4;
+    margin: 15mm 10mm 15mm 10mm;
+}
+
+/* Prevent page breaks inside elements */
+.ticket,
+.section,
+.detail-row,
+.events-list {
+    page-break-inside: avoid;
+}
+
+/* Color printing */
+body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #fff;
+    color: #212529;
+}
+
+/* Hide the print button on printed page */
+.print-btn {
+    display: none !important;
+}
+
+/* Ensure ticket container has proper margins */
+.ticket {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: 3px solid #2d3748;
+    border-radius: 8px;
+    padding: 20px;
+    background: #fff;
+}
+
+/* Header styles */
+.header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.header h1 {
+    font-size: 22px;
+    color: #2d3748;
+    margin-bottom: 5px;
+    background: linear-gradient(135deg, #2d3748, #4a5568);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.header p {
+    color: #6c757d;
+    font-size: 12px;
+}
+
+/* Sections */
+.section {
+    margin-bottom: 18px;
+}
+
+.section h2 {
+    color: #2d3748;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid #e2e8f0;
+    font-weight: 600;
+}
+
+/* Detail rows */
+.detail-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 8px;
+    align-items: baseline;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #4a5568;
+    min-width: 110px;
+    font-size: 12px;
+}
+
+.detail-value {
+    flex: 1;
+    font-size: 12px;
+    color: #212529;
+}
+
+/* Events list */
+.events-list {
+    background: #f8f9fa;
+    border-radius: 4px;
+    padding: 12px;
+    margin-top: 8px;
+}
+
+.events-list p {
+    color: #2d3748;
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.events-list small {
+    color: #6c757d;
+    font-size: 10px;
+}
+
+/* Fee */
+.fee {
+    font-size: 14px;
+    font-weight: bold;
+    color: #2d3748;
+    margin-top: 5px;
+}
+
+/* Status */
+.status {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 11px;
+}
+
+.status.pending {
+    background: #fecaca;
+    color: #e53e3e;
+}
+
+.status.completed {
+    background: #c6f6d5;
+    color: #38a169;
+}
+
+.status.failed {
+    background: #fecaca;
+    color: #e53e3e;
+}
+
+/* Small print text */
+.small-print {
+    font-size: 10px;
+    color: #6c757d;
+    margin-top: 8px;
+    display: block;
+}
+
+/* Link styles */
+a {
+    color: #2d3748;
+    text-decoration: none;
+}
+
+/* Focus for print */
+@media print {
+    *:focus {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

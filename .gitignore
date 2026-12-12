@@ -1,0 +1,44 @@
+# ===========================================================================
+# Event Registration Application - Git Ignore
+# ===========================================================================
+
+# Dependencies
+/vendor/
+/*.lock
+/composer.lock
+/package-lock.json
+
+# Environment variables
+/.env
+
+# PHP opcache
+/opcache
+
+# Database
+/*.sql
+
+# Docker
+/.dockerignore
+Dockerfile
+docker-compose.override.yml
+
+# IDE / Editor
+/.idea/
+/.vscode/
+*.swp
+*.swo
+*.log
+
+# Uploads and media
+/uploads/
+
+# Confirmation tickets (generated)
+/confirmation_*.pdf
+
+# Local storage / session data
+/*.tmp
+
+# ===========================================================================
+# Note: This file is safe to commit to version control.
+# The .env file should NOT be committed - it contains secrets.
+# ===========================================================================
