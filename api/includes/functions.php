@@ -313,3 +313,60 @@ function formError($field, $message = '') {
     if (empty($message)) return '';
     return '<span class="form-error" id="er_' . esc($field) . '">' . esc($message) . '</span>';
 }
+
+function sanitizeGender($value) {
+    $allowed = ['Male', 'Female', 'Other', 'Prefer not to say'];
+    $value = trim($value);
+    return in_array($value, $allowed) ? $value : 'Prefer not to say';
+}
+
+function sanitizePaymentMode($value) {
+    $allowed = ['UPI', 'Card', 'Net Banking', 'Cash at Venue'];
+    $value = trim($value);
+    return in_array($value, $allowed) ? $value : 'UPI';
+}
+
+function getEventById($id, $db) {
+    $stmt = $db->prepare("SELECT * FROM events WHERE id = :id");
+    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+    $stmt->execute();
+    return $stmt->fetch();
+}
+
+function checkDuplicateRegistration($db, $email, $selectedEvents) {
+    if (empty($selectedEvents)) {
+        return true;
+    }
+    $ids = array_map('intval', $selectedEvents);
+    $eventIds = implode(',', $ids);
+
+    $stmt = $db->prepare(
+        "SELECT COUNT(*) as cnt FROM registrations
+         WHERE email = :email AND FIND_IN_SET(id, :event_ids)"
+    );
+    $stmt->bindValue(':email', $email, PDO::PARAM_STR);
+    $stmt->bindValue(':event_ids', $eventIds, PDO::PARAM_STR);
+    $stmt->execute();
+
+    $result = $stmt->fetch();
+    return $result['cnt'] == 0;
+}
+
+function generateRegistrationId($db = null) {
+    for ($i = 0; $i < 100; $i++) {
+        $suffix = sprintf('%06d', random_int(0, 999999));
+        $id = 'EVT-2026-' . $suffix;
+        if ($db !== null) {
+            $stmt = $db->prepare("SELECT COUNT(*) as cnt FROM registrations WHERE registration_id = :id");
+            $stmt->bindParam(':id', $id, PDO::PARAM_STR);
+            $stmt->execute();
+            $result = $stmt->fetch();
+            if ($result['cnt'] == 0) {
+                return $id;
+            }
+        } else {
+            return $id;
+        }
+    }
+    return 'EVT-2026-' . date('His') . sprintf('%04d', random_int(0, 9999));
+}

@@ -157,7 +157,15 @@ $validation = [
                     <h2>📅 Event Selection</h2>
                     <p>Select at least one event (max 5). A live total will be shown.</p>
                     <div id="eventCards" class="event-cards">
-                        <!-- Rendered via JS from window.CFG.events -->
+                        <?php foreach ($events as $event): ?>
+                            <div class="event-card" data-event-id="<?= $event['id'] ?>">
+                                <h3><?= htmlspecialchars($event['name']) ?></h3>
+                                <p><?= htmlspecialchars($event['description']) ?></p>
+                                <p><strong>Date:</strong> <?= htmlspecialchars($event['date']) ?></p>
+                                <p><strong>Venue:</strong> <?= htmlspecialchars($event['venue']) ?></p>
+                                <p class="fee">Fee: <?= CURRENCY_SYMBOL ?> <?= number_format($event['fee'], 2) ?></p>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                     <div class="live-total">
                         <span>Total Fee: <strong id="totalFee">₹0</strong></span>

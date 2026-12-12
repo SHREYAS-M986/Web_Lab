@@ -2,6 +2,9 @@
 /**
  * Database and application configuration for Event Registration
  */
+// Suppress deprecation notices (e.g. PDO SSL constants on PHP 8.5) so they
+// don't emit output before headers are set.
+error_reporting(E_ALL & ~E_DEPRECATED);
 
 // ---------------------------------------------------------------------------
 // DATABASE CONFIGURATION
