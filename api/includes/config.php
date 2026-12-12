@@ -1,24 +1,18 @@
 <?php
 /**
  * Database and application configuration for Event Registration
- *
- * Database credentials should come from environment variables:
- *   DB_HOST, DB_NAME, DB_USER, DB_PASS
- * For Aiven SSL support, set DB_SSL=true and provide CA certificate path
  */
 
 // ---------------------------------------------------------------------------
 // DATABASE CONFIGURATION
 // ---------------------------------------------------------------------------
 
-// Read from environment variables (never hardcode credentials!)
 $dbHost = getenv('DB_HOST') ?: '127.0.0.1';
 $dbName = getenv('DB_NAME') ?: 'event_registration';
 $dbUser = getenv('DB_USER') ?: 'root';
 $dbPass = getenv('DB_PASS') ?: '';
 $dbSsl = getenv('DB_SSL') === 'true';
 
-// PDO dsn - enable SSL if configured
 $dbDsn = "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4";
 $dbOptions = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -27,52 +21,54 @@ $dbOptions = [
 ];
 
 if ($dbSsl) {
-    // SSL for Aiven etc.
-    $dbOptions[PDO::MYSQL_ATTR_SSL_CA] = getenv('DB_SSL_CA') ?: '';
-    $dbOptions[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+    $caPath = getenv('DB_SSL_CA');
+    if (!empty($caPath)) {
+        if (defined('PDO::MYSQL_ATTR_SSL_CA')) {
+            $dbOptions[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+        }
+        if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+            $dbOptions[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
-// APPLICATION SETTINGS
+// APPLICATION SETTINGS (with defined() checks to prevent multiple definitions)
 // ---------------------------------------------------------------------------
 
-// Event fees and definitions (must match database seeds)
-define('APP_NAME', 'Online Event Registration');
-define('APP_VERSION', '1.0.0');
-define('CURRENCY_SYMBOL', '₹');
-define('CURRENCY_CODE', 'INR');
+if (!defined('APP_NAME')) define('APP_NAME', 'Online Event Registration');
+if (!defined('APP_VERSION')) define('APP_VERSION', '1.0.0');
+if (!defined('CURRENCY_SYMBOL')) define('CURRENCY_SYMBOL', '₹');
+if (!defined('CURRENCY_CODE')) define('CURRENCY_CODE', 'INR');
+if (!defined('MIN_AGE')) define('MIN_AGE', 16);
+if (!defined('MAX_EVENTS')) define('MAX_EVENTS', 5);
 
-// Minimum age for registration
-define('MIN_AGE', 16);
+// Payment modes
+if (!defined('PAYMENT_UPI')) define('PAYMENT_UPI', 'UPI');
+if (!defined('PAYMENT_CARD')) define('PAYMENT_CARD', 'Card');
+if (!defined('PAYMENT_NET_BANKING')) define('PAYMENT_NET_BANKING', 'Net Banking');
+if (!defined('PAYMENT_CASH')) define('PAYMENT_CASH', 'Cash at Venue');
 
-// Maximum number of events a participant can select
-define('MAX_EVENTS', 5);
-
-// Payment modes (record choice only, never collect sensitive data)
-define('PAYMENT_UPI', 'UPI');
-define('PAYMENT_CARD', 'Card');
-define('PAYMENT_NET_BANKING', 'Net Banking');
-define('PAYMENT_CASH', 'Cash at Venue');
-
-// Allowed payment modes
-define('PAYMENT_MODES', [
-    PAYMENT_UPI,
-    PAYMENT_CARD,
-    PAYMENT_NET_BANKING,
-    PAYMENT_CASH,
-]);
+if (!defined('PAYMENT_MODES')) {
+    define('PAYMENT_MODES', [
+        PAYMENT_UPI,
+        PAYMENT_CARD,
+        PAYMENT_NET_BANKING,
+        PAYMENT_CASH,
+    ]);
+}
 
 // CSRF settings
-define('CSRF_TOKEN_NAME', 'registration_csrf');
-define('CSRF_TIMEOUT', 3600); // seconds
+if (!defined('CSRF_TOKEN_NAME')) define('CSRF_TOKEN_NAME', 'registration_csrf');
+if (!defined('CSRF_TIMEOUT')) define('CSRF_TIMEOUT', 3600);
 
-// LocalStorage keys (frontend only)
-define('LOCAL_STORAGE_HIGH_SCORE', 'evt_high_score');
-define('LOCAL_STORAGE_MUTED', 'evt_muted');
+// LocalStorage keys
+if (!defined('LOCAL_STORAGE_HIGH_SCORE')) define('LOCAL_STORAGE_HIGH_SCORE', 'evt_high_score');
+if (!defined('LOCAL_STORAGE_MUTED')) define('LOCAL_STORAGE_MUTED', 'evt_muted');
 
-// Registration ID format: EVT-2026-XXXXXX
-define('REGISTRATION_ID_PREFIX', 'EVT-2026-');
-define('REGISTRATION_ID_LENGTH', 6);
+// Registration ID format
+if (!defined('REGISTRATION_ID_PREFIX')) define('REGISTRATION_ID_PREFIX', 'EVT-2026-');
+if (!defined('REGISTRATION_ID_LENGTH')) define('REGISTRATION_ID_LENGTH', 6);
 
 // ---------------------------------------------------------------------------
 // INPUT FIELD LABELS AND MESSAGES

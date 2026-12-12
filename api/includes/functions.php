@@ -37,10 +37,15 @@ function getDb() {
     // SSL configuration for Aiven and similar cloud providers
     $sslMode = getenv('DB_SSL');
     if ($sslMode === 'true') {
-        $options[PDO::MYSQL_ATTR_SSL] = [
-            PDO::MYSQL_ATTR_SSL_CA => getenv('DB_SSL_CA') ?: '',
-            PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => false,
-        ];
+        $caPath = getenv('DB_SSL_CA');
+        if (!empty($caPath)) {
+            if (defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+            }
+            if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            }
+        }
     }
 
     try {
