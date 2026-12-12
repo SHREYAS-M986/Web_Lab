@@ -28,11 +28,8 @@ $dbOptions = [
 
 if ($dbSsl) {
     // SSL for Aiven etc.
-    $dbOptions[PDO::MYSQL_ATTR_SSL] = [
-        PDO::MYSQL_ATTR_SSL_KEY => getenv('DB_SSL_KEY') ?: '',
-        PDO::MYSQL_ATTR_SSL_CERT => getenv('DB_SSL_CERT') ?: '',
-        PDO::MYSQL_ATTR_SSL_CA => getenv('DB_SSL_CA') ?: '',
-    ];
+    $dbOptions[PDO::MYSQL_ATTR_SSL_CA] = getenv('DB_SSL_CA') ?: '';
+    $dbOptions[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
 }
 
 // ---------------------------------------------------------------------------
