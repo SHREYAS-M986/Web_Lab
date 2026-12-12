@@ -21,12 +21,29 @@ function getDb() {
     static $pdo = null;
     if ($pdo !== null) return $pdo;
 
-    $dbHost = getenv('DB_HOST') ?: '127.0.0.1';
+    $dbHostInfo = getenv('DB_HOST') ?: '127.0.0.1';
+    $dbPort = getenv('DB_PORT') ?: '';
     $dbName = getenv('DB_NAME') ?: 'event_registration';
     $dbUser = getenv('DB_USER') ?: 'root';
     $dbPass = getenv('DB_PASS') ?: '';
 
-    $dsn = "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4";
+    // Parse DB_HOST if it's in URI format (e.g., mysql://user:pass@host:port)
+    $dbHost = '127.0.0.1';
+    $portPart = '';
+    if (strpos($dbHostInfo, '://') !== false) {
+        // Extract host and port from URI
+        $uriParts = parse_url($dbHostInfo);
+        if (isset($uriParts['host'])) {
+            $dbHost = $uriParts['host'];
+        }
+        if (isset($uriParts['port'])) {
+            $portPart = ";port={$uriParts['port']}";
+        }
+    } else {
+        $dbHost = $dbHostInfo;
+    }
+
+    $dsn = "mysql:host={$dbHost}{$portPart};dbname={$dbName};charset=utf8mb4";
 
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

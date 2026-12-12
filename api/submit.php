@@ -35,7 +35,12 @@ if (!isset($csrfTokenFromPost) || $csrfTokenFromPost !== $csrfTokenFromCookie) {
 
 // --- Config & Database ---
 $cfg = getConfig();
-$db = getDb();
+try {
+    $db = getDb();
+} catch (PDOException $e) {
+    require_once __DIR__ . '/error.php';
+    exit;
+}
 
 // Rotate CSRF token for next form (set new cookie)
 $newCsrfToken = bin2hex(random_bytes(32));

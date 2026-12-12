@@ -27,7 +27,12 @@ $regIdFromSession = session_regenerate_id() ? session_id() : '';
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
-$db = getDb();
+try {
+    $db = getDb();
+} catch (PDOException $e) {
+    require_once __DIR__ . '/error.php';
+    exit;
+}
 
 // ---------------------------------------------------------------------------
 // Verify the registration and get all details

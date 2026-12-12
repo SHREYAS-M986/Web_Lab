@@ -7,13 +7,32 @@
 // DATABASE CONFIGURATION
 // ---------------------------------------------------------------------------
 
-$dbHost = getenv('DB_HOST') ?: '127.0.0.1';
+$dbHostInfo = getenv('DB_HOST') ?: '127.0.0.1';
+$dbPort = getenv('DB_PORT') ?: '';
 $dbName = getenv('DB_NAME') ?: 'event_registration';
 $dbUser = getenv('DB_USER') ?: 'root';
 $dbPass = getenv('DB_PASS') ?: '';
 $dbSsl = getenv('DB_SSL') === 'true';
 
-$dbDsn = "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4";
+// Parse DB_HOST if it's in URI format (e.g., mysql://user:pass@host:port)
+$dbHost = '127.0.0.1';
+$portPart = '';
+if (strpos($dbHostInfo, '://') !== false) {
+    $uriParts = parse_url($dbHostInfo);
+    if (isset($uriParts['host'])) {
+        $dbHost = $uriParts['host'];
+    }
+    if (isset($uriParts['port'])) {
+        $portPart = ";port={$uriParts['port']}";
+    }
+} else {
+    $dbHost = $dbHostInfo;
+    if (!empty($dbPort)) {
+        $portPart = ";port={$dbPort}";
+    }
+}
+
+$dbDsn = "mysql:host={$dbHost}{$portPart};dbname={$dbName};charset=utf8mb4";
 $dbOptions = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

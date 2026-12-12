@@ -7,7 +7,14 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 $cfg = getConfig();
-$db = getDb();
+
+// --- Database Connection with friendly error handling ---
+try {
+    $db = getDb();
+} catch (PDOException $e) {
+    require_once __DIR__ . '/error.php';
+    exit;
+}
 
 // --- CSRF Token Management (Cookie-based) ---
 $csrfToken = getCookieVal('registration_csrf');

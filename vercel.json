@@ -8,6 +8,7 @@
   "routes": [
     { "src": "/assets/(.*)", "dest": "/assets/$1" },
     { "src": "/confirmation.php", "dest": "/api/confirmation.php" },
+    { "src": "/dbcheck.php", "dest": "/api/dbcheck.php" },
     { "src": "/submit.php", "dest": "/api/submit.php" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]
