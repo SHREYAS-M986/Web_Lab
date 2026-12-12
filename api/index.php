@@ -25,6 +25,17 @@ if (!$csrfToken) {
 
 // Fetch events from database
 $events = $db->query("SELECT * FROM events ORDER BY id ASC")->fetchAll();
+// Normalise types for JS: PDO returns strings; form.js calls .toFixed() on fee.
+$events = array_map(function ($e) {
+    return [
+        'id'          => (int) $e['id'],
+        'name'        => $e['name'],
+        'description' => $e['description'] ?? '',
+        'date'        => $e['date'],
+        'venue'       => $e['venue'],
+        'fee'         => (float) $e['fee'],
+    ];
+}, $events);
 
 // Labels and validation patterns for JS injection
 $labels = $cfg['labels'];
@@ -158,7 +169,7 @@ $validation = [
                     <p>Select at least one event (max 5). A live total will be shown.</p>
                     <div id="eventCards" class="event-cards">
                         <?php foreach ($events as $event): ?>
-                            <div class="event-card" data-event-id="<?= $event['id'] ?>">
+                            <div class="event-card" data-event-id="<?= $event['id'] ?>" onclick="event.stopPropagation(); selectEvent(<?= (int) $event['id'] ?>)">
                                 <h3><?= htmlspecialchars($event['name']) ?></h3>
                                 <p><?= htmlspecialchars($event['description']) ?></p>
                                 <p><strong>Date:</strong> <?= htmlspecialchars($event['date']) ?></p>

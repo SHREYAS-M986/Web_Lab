@@ -17,6 +17,10 @@ $(function () {
         const cardsContainer = $('#eventCards');
         if (!cardsContainer.length) return;
 
+        // Only rebuild from JS when we have event data; otherwise keep the
+        // server-rendered cards intact (they already came from the DB).
+        if (!CFG.events || !CFG.events.length) return;
+
         cardsContainer.empty();
 
         CFG.events.forEach(event => {
@@ -63,7 +67,7 @@ $(function () {
         totalFee = 0;
         CFG.events.forEach(event => {
             if (selectedEvents[event.id]) {
-                totalFee += event.fee;
+                totalFee += Number(event.fee) || 0;
             }
         });
 
