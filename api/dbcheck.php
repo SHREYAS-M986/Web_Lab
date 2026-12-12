@@ -44,6 +44,7 @@ echo "DB_PORT read: " . ($port !== '' ? $port : '(empty)') . "\n";
 echo "DB_NAME set:  " . (!empty($name) ? 'yes' : 'no') . "\n";
 echo "DB_USER set:  " . (!empty($user) ? 'yes' : 'no') . "\n";
 echo "DB_PASS set:  " . (!empty($pass) ? 'yes' : 'no') . "\n";
+echo "DB_PASS length: " . strlen($pass) . " chars" . ($pass !== trim($pass) ? " (WARNING: has leading/trailing whitespace)" : "") . "\n";
 echo "DB_SSL:       " . ($rawSsl === 'true' ? 'true' : 'false') . "\n";
 $effectiveSsl = ($rawSsl === 'true') || strpos($host, 'aivencloud.com') !== false;
 echo "Effective SSL (production would apply): " . ($effectiveSsl ? 'yes' : 'no') . "\n";
