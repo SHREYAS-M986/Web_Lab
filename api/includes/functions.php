@@ -63,9 +63,10 @@ function getDb() {
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
-    // SSL configuration for Aiven and similar cloud providers
-    $sslMode = getenv('DB_SSL');
-    if ($sslMode === 'true') {
+    // SSL configuration for Aiven and similar cloud providers. Enforce for Aiven hosts
+    // even when DB_SSL is unset/'false' (Aiven requires TLS).
+    $sslMode = getenv('DB_SSL') === 'true' || strpos($dbHost, 'aivencloud.com') !== false;
+    if ($sslMode) {
         $caPath = getenv('DB_SSL_CA');
         if (!empty($caPath)) {
             if (defined('PDO::MYSQL_ATTR_SSL_CA')) {

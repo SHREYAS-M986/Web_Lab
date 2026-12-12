@@ -45,6 +45,8 @@ echo "DB_NAME set:  " . (!empty($name) ? 'yes' : 'no') . "\n";
 echo "DB_USER set:  " . (!empty($user) ? 'yes' : 'no') . "\n";
 echo "DB_PASS set:  " . (!empty($pass) ? 'yes' : 'no') . "\n";
 echo "DB_SSL:       " . ($rawSsl === 'true' ? 'true' : 'false') . "\n";
+$effectiveSsl = ($rawSsl === 'true') || strpos($host, 'aivencloud.com') !== false;
+echo "Effective SSL (production would apply): " . ($effectiveSsl ? 'yes' : 'no') . "\n";
 
 // Resolve IP
 $ip = $host !== '' ? gethostbyname($host) : 'unresolvable';
@@ -80,7 +82,8 @@ $options = [
     PDO::ATTR_TIMEOUT => 10,
 ];
 
-if ($rawSsl === 'true') {
+$effectiveSsl = ($rawSsl === 'true') || strpos($host, 'aivencloud.com') !== false;
+if ($effectiveSsl) {
     if (!empty($rawCa) && defined('PDO::MYSQL_ATTR_SSL_CA')) {
         $options[PDO::MYSQL_ATTR_SSL_CA] = $rawCa;
     }

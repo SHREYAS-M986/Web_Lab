@@ -13,6 +13,8 @@ $dbName = getenv('DB_NAME') ?: 'event_registration';
 $dbUser = getenv('DB_USER') ?: 'root';
 $dbPass = getenv('DB_PASS') ?: '';
 $dbSsl = getenv('DB_SSL') === 'true';
+// Aiven requires TLS; enforce SSL for Aiven hosts even when DB_SSL is unset/'false'.
+// Re-evaluated after host parsing below (in case DB_HOST is a URI).
 
 // Parse DB_HOST if it's in URI format (e.g., mysql://user:pass@host:port)
 $dbHost = '127.0.0.1';
@@ -41,7 +43,11 @@ if (strpos($dbHostInfo, '://') !== false) {
     }
 }
 
-$dbDsn = "mysql:host={$dbHost}{$portPart};dbname={$dbName};charset=utf8mb4";
+if (strpos($dbHost, 'aivencloud.com') !== false) {
+    $dbSsl = true;
+}
+
+$dbDsn ="mysql:host={$dbHost}{$portPart};dbname={$dbName};charset=utf8mb4";
 $dbOptions = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
