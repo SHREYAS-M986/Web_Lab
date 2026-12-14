@@ -134,11 +134,6 @@ if (empty($form['payment_mode']) || !in_array($form['payment_mode'], PAYMENT_MOD
     $errors['payment_mode'] = 'Valid payment mode is required';
 }
 
-// Terms checkbox
-if (empty($_POST['terms'])) {
-    $errors['terms'] = 'You must agree to the terms and conditions';
-}
-
 // --- If validation errors, return JSON ---
 if (!empty($errors)) {
     jsonResponse([

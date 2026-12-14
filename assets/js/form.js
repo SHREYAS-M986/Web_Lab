@@ -145,15 +145,6 @@ $(function () {
             hideError('state');
         }
 
-        // Terms
-        const terms = $('#terms').prop('checked');
-        if (!terms) {
-            valid = false;
-            showError('terms', 'Please agree to the terms and conditions');
-        } else {
-            hideError('terms');
-        }
-
         // At least one event
         const hasEventSelection = Object.keys(selectedEvents).length > 0;
         if (!hasEventSelection) {
@@ -276,7 +267,6 @@ $(function () {
             hideError('pincode');
             hideError('city');
             hideError('state');
-            hideError('terms');
             $('#erEvents').remove();
         }
     });

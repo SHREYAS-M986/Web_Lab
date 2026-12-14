@@ -214,13 +214,6 @@ $validation = [
                     <?= formError('payment_mode', hasValidationErrors('payment_mode')) ?>
                 </section>
 
-                <!-- Terms -->
-                <div class="form-group terms">
-                    <input type="checkbox" id="terms" name="terms" required>
-                    <label for="terms">I agree to the terms and conditions</label>
-                    <?= formError('terms', hasValidationErrors('terms')) ?>
-                </div>
-
                 <button type="submit" name="submit" id="submitBtn">🚀 Register</button>
             </form>
 
