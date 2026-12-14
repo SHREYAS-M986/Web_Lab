@@ -186,7 +186,7 @@ header p {
 }
 
 /* formError template */
-#erfull_name, #erdate_of_birth, #eremail, #ermobile_number, #erpincode, #ercity, #erstate, #erpayment_mode, #eterms {
+#erfull_name, #erdate_of_birth, #eremail, #ermobile_number, #erpincode, #ercity, #erstate, #erpayment_mode {
     display: none;
     color: var(--error-color);
     font-size: 0.85rem;
@@ -290,20 +290,6 @@ header p {
 
 .payment-option:hover {
     border-color: var(--accent-hover);
-}
-
-/* Terms */
-.terms {
-    display: flex;
-    align-items: start;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-.terms input {
-    margin: 0;
-    width: auto;
 }
 
 /* Submit Button */
