@@ -57,9 +57,11 @@ function getDb() {
     // Use Supabase connection pooler for reliable serverless connections
     // Poolers use port 6543 and regional hostnames to avoid direct IPv6 issues
     // Default pooler hostname - can be overridden via DB_POOLER_HOST env var
+    // Username must include project reference: postgres.<PROJECT-REF>
     $poolerHost = getenv('DB_POOLER_HOST') ?: 'aws-0-us-east-1.pooler.supabase.com';
     $poolerPort = getenv('DB_POOLER_PORT') ?: '6543';
-    $dsn = "pgsql:host={$poolerHost};port={$poolerPort};dbname={$dbName};sslmode=require";
+    $dbUser = getenv('DB_USER') ?: 'postgres';
+    $dsn = "pgsql:host={$poolerHost};port={$poolerPort};dbname={$dbName};user={$dbUser};sslmode=require";
 
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
