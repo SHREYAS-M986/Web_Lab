@@ -26,6 +26,16 @@ function getDb() {
     $dbName = getenv('DB_NAME') ?: 'postgres';
     $dbUser = getenv('DB_USER') ?: 'postgres';
     $dbPass = getenv('DB_PASS') ?: '';
+    $databaseUrl = getenv('DATABASE_URL');
+
+    if ($databaseUrl) {
+        $uriParts = parse_url($databaseUrl);
+        if (isset($uriParts['host'])) $dbHostInfo = $uriParts['host'];
+        if (isset($uriParts['port'])) $dbPort = $uriParts['port'];
+        if (isset($uriParts['user'])) $dbUser = $uriParts['user'];
+        if (isset($uriParts['pass'])) $dbPass = $uriParts['pass'];
+        if (isset($uriParts['path'])) $dbName = ltrim($uriParts['path'], '/');
+    }
 
     // Parse DB_HOST if it's in URI format (e.g., postgresql://user:pass@host:port/db)
     $dbHost = '127.0.0.1';
@@ -56,11 +66,9 @@ function getDb() {
 
     // Use Supabase connection pooler for reliable serverless connections
     // Poolers use port 6543 and regional hostnames to avoid direct IPv6 issues
-    // Default pooler hostname - can be overridden via DB_POOLER_HOST env var
     // Username must include project reference: postgres.<PROJECT-REF>
-    $poolerHost = getenv('DB_POOLER_HOST') ?: 'aws-0-us-east-1.pooler.supabase.com';
-    $poolerPort = getenv('DB_POOLER_PORT') ?: '6543';
-    $dbUser = getenv('DB_USER') ?: 'postgres';
+    $poolerHost = getenv('DB_POOLER_HOST') ?: $dbHost;
+    $poolerPort = getenv('DB_POOLER_PORT') ?: ($dbPort ?: '6543');
     $dsn = "pgsql:host={$poolerHost};port={$poolerPort};dbname={$dbName};user={$dbUser};sslmode=require";
 
     $options = [
