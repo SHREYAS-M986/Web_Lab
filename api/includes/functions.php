@@ -29,56 +29,30 @@ function getDb() {
     $databaseUrl = getenv('DATABASE_URL');
 
     if ($databaseUrl) {
+        // DATABASE_URL is authoritative: it already carries host:port:user:pass:dbname.
+        // Use it directly so we don't accidentally fall back to the IPv6-only direct host
+        // or a stale pooler hostname when DATABASE_URL is provided.
         $uriParts = parse_url($databaseUrl);
-        if (isset($uriParts['host'])) $dbHostInfo = $uriParts['host'];
-        if (isset($uriParts['port'])) $dbPort = $uriParts['port'];
-        if (isset($uriParts['user'])) $dbUser = $uriParts['user'];
-        if (isset($uriParts['pass'])) $dbPass = $uriParts['pass'];
-        if (isset($uriParts['path'])) $dbName = ltrim($uriParts['path'], '/');
-    }
+        $dbHost = isset($uriParts['host']) ? $uriParts['host'] : '127.0.0.1';
+        $dbPort = isset($uriParts['port']) ? $uriParts['port'] : '5432';
+        $dbUser = isset($uriParts['user']) ? $uriParts['user'] : $dbUser;
+        $dbPass = isset($uriParts['pass']) ? $uriParts['pass'] : $dbPass;
+        $dbName = isset($uriParts['path']) ? ltrim($uriParts['path'], '/') : $dbName;
 
-    // Parse DB_HOST if it's in URI format (e.g., postgresql://user:pass@host:port/db)
-    $dbHost = '127.0.0.1';
-    $portPart = '';
-    if (strpos($dbHostInfo, '://') !== false) {
-        $uriParts = parse_url($dbHostInfo);
-        if (isset($uriParts['host'])) {
-            $dbHost = $uriParts['host'];
-        }
-        if (isset($uriParts['port'])) {
-            $portPart = ";port={$uriParts['port']}";
-        }
-        if (isset($uriParts['user']) && empty($dbUser)) {
-            $dbUser = $uriParts['user'];
-        }
-        if (isset($uriParts['pass']) && empty($dbPass)) {
-            $dbPass = $uriParts['pass'];
-        }
-        if (isset($uriParts['path']) && empty($dbName)) {
-            $dbName = ltrim($uriParts['path'], '/');
-        }
+        $dsn = "pgsql:host={$dbHost};port={$dbPort};dbname={$dbName};user={$dbUser};sslmode=require";
     } else {
+        // Fallback to individual DB_* vars with optional Supabase pooler override
         $dbHost = $dbHostInfo;
-        if (!empty($dbPort)) {
-            $portPart = ";port={$dbPort}";
-        }
+        $poolerHost = getenv('DB_POOLER_HOST') ?: $dbHost;
+        $poolerPort = getenv('DB_POOLER_PORT') ?: ($dbPort ?: '6543');
+        $dsn = "pgsql:host={$poolerHost};port={$poolerPort};dbname={$dbName};user={$dbUser};sslmode=require";
     }
-
-    // Use Supabase connection pooler for reliable serverless connections
-    // Poolers use port 6543 and regional hostnames to avoid direct IPv6 issues
-    // Username must include project reference: postgres.<PROJECT-REF>
-    $poolerHost = getenv('DB_POOLER_HOST') ?: $dbHost;
-    $poolerPort = getenv('DB_POOLER_PORT') ?: ($dbPort ?: '6543');
-    $dsn = "pgsql:host={$poolerHost};port={$poolerPort};dbname={$dbName};user={$dbUser};sslmode=require";
 
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
-
-    // Supabase usually requires SSL, and it's built into the pgsql driver's connection string options
-    // or handled by the host. We don't need MYSQL_ATTR_SSL_CA here.
 
     try {
         $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
