@@ -22,16 +22,15 @@ function getDb() {
     if ($pdo !== null) return $pdo;
 
     $dbHostInfo = getenv('DB_HOST') ?: '127.0.0.1';
-    $dbPort = getenv('DB_PORT') ?: '';
-    $dbName = getenv('DB_NAME') ?: 'event_registration';
-    $dbUser = getenv('DB_USER') ?: 'root';
+    $dbPort = getenv('DB_PORT') ?: '5432';
+    $dbName = getenv('DB_NAME') ?: 'postgres';
+    $dbUser = getenv('DB_USER') ?: 'postgres';
     $dbPass = getenv('DB_PASS') ?: '';
 
-    // Parse DB_HOST if it's in URI format (e.g., mysql://user:pass@host:port)
+    // Parse DB_HOST if it's in URI format (e.g., postgresql://user:pass@host:port/db)
     $dbHost = '127.0.0.1';
     $portPart = '';
     if (strpos($dbHostInfo, '://') !== false) {
-        // Extract host and port from URI
         $uriParts = parse_url($dbHostInfo);
         if (isset($uriParts['host'])) {
             $dbHost = $uriParts['host'];
@@ -55,7 +54,7 @@ function getDb() {
         }
     }
 
-    $dsn = "mysql:host={$dbHost}{$portPart};dbname={$dbName};charset=utf8mb4";
+    $dsn = "pgsql:host={$dbHost}{$portPart};dbname={$dbName}";
 
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -63,26 +62,13 @@ function getDb() {
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
-    // SSL configuration for Aiven and similar cloud providers. Enforce for Aiven hosts
-    // even when DB_SSL is unset/'false' (Aiven requires TLS).
-    $sslMode = getenv('DB_SSL') === 'true' || strpos($dbHost, 'aivencloud.com') !== false;
-    if ($sslMode) {
-        $caPath = getenv('DB_SSL_CA');
-        if (!empty($caPath)) {
-            if (defined('PDO::MYSQL_ATTR_SSL_CA')) {
-                $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
-            }
-        }
-        // Disable server cert verification for Aiven managed SSL (no CA file needed)
-        if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
-            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-        }
-    }
+    // Supabase usually requires SSL, and it's built into the pgsql driver's connection string options
+    // or handled by the host. We don't need MYSQL_ATTR_SSL_CA here.
 
     try {
         $pdo = new PDO($dsn, $dbUser, $dbPass, $options);
 
-        // Ensure tables exist (Requirement 4)
+        // Ensure tables exist
         ensureTablesExist($pdo);
 
         return $pdo;
@@ -93,7 +79,7 @@ function getDb() {
 }
 
 /**
- * Automatically create database tables if they do not exist
+ * Automatically create database tables if they do not exist (PostgreSQL version)
  *
  * @param PDO $db
  */
@@ -101,20 +87,20 @@ function ensureTablesExist($db) {
     // Create events table
     $db->exec("
         CREATE TABLE IF NOT EXISTS events (
-            id INT AUTO_INCREMENT PRIMARY KEY,
+            id SERIAL PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
             description TEXT,
             date DATE NOT NULL,
             venue VARCHAR(200) NOT NULL,
             fee DECIMAL(10,2) NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
     ");
 
     // Create registrations table
     $db->exec("
         CREATE TABLE IF NOT EXISTS registrations (
-            id INT AUTO_INCREMENT PRIMARY KEY,
+            id SERIAL PRIMARY KEY,
             registration_id VARCHAR(50) NOT NULL UNIQUE,
             full_name VARCHAR(150) NOT NULL,
             date_of_birth DATE NOT NULL,
@@ -126,27 +112,27 @@ function ensureTablesExist($db) {
             city VARCHAR(100) NOT NULL,
             state VARCHAR(100) NOT NULL,
             pincode VARCHAR(10) NOT NULL,
-            selected_events JSON NOT NULL,
+            selected_events JSONB NOT NULL,
             total_fee DECIMAL(10,2) NOT NULL,
             payment_mode VARCHAR(50) NOT NULL,
             payment_status VARCHAR(20) DEFAULT 'Pending',
             csrf_token VARCHAR(255) DEFAULT NULL,
             ip_address VARCHAR(45) DEFAULT NULL,
             user_agent TEXT DEFAULT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
     ");
 
     // Seed events if empty
     $count = $db->query("SELECT COUNT(*) FROM events")->fetchColumn();
     if ($count == 0) {
         $db->exec("
-            INSERT INTO events (id, name, description, date, venue, fee) VALUES
-            (1, 'Hackathon', '24-hour coding challenge', '2026-03-15', 'Tech Hub, Block A', 500.00),
-            (2, 'UI/UX Design', 'Design the future interface', '2026-03-16', 'Design Lab, Block B', 350.00),
-            (3, 'Coding Contest', 'Competitive programming sprint', '2026-03-15', 'Main Auditorium', 400.00),
-            (4, 'Paper Presentation', 'Share your research findings', '2026-03-17', 'Seminar Hall 1', 250.00),
-            (5, 'Gaming', 'eSports tournament', '2026-03-17', 'Gaming Zone, Student Center', 600.00);
+            INSERT INTO events (name, description, date, venue, fee) VALUES
+            ('Hackathon', '24-hour coding challenge', '2026-03-15', 'Tech Hub, Block A', 500.00),
+            ('UI/UX Design', 'Design the future interface', '2026-03-16', 'Design Lab, Block B', 350.00),
+            ('Coding Contest', 'Competitive programming sprint', '2026-03-15', 'Main Auditorium', 400.00),
+            ('Paper Presentation', 'Share your research findings', '2026-03-17', 'Seminar Hall 1', 250.00),
+            ('Gaming', 'eSports tournament', '2026-03-17', 'Gaming Zone, Student Center', 600.00)
         ");
     }
 }
@@ -337,15 +323,18 @@ function checkDuplicateRegistration($db, $email, $selectedEvents) {
     if (empty($selectedEvents)) {
         return true;
     }
-    $ids = array_map('intval', $selectedEvents);
-    $eventIds = implode(',', $ids);
 
+    // In PostgreSQL, we check if the JSONB array 'selected_events' contains any of the new event IDs
+    // We use a query that checks for overlapping elements in JSONB
     $stmt = $db->prepare(
         "SELECT COUNT(*) as cnt FROM registrations
-         WHERE email = :email AND FIND_IN_SET(id, :event_ids)"
+         WHERE email = :email
+         AND EXISTS (
+             SELECT 1 FROM jsonb_array_elements(selected_events) AS elem
+             WHERE (elem::text)::int IN (" . implode(',', array_map('intval', $selectedEvents)) . ")
+         )"
     );
     $stmt->bindValue(':email', $email, PDO::PARAM_STR);
-    $stmt->bindValue(':event_ids', $eventIds, PDO::PARAM_STR);
     $stmt->execute();
 
     $result = $stmt->fetch();
