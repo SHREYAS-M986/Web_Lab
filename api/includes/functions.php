@@ -54,7 +54,7 @@ function getDb() {
         }
     }
 
-    $dsn = "pgsql:host={$dbHost}{$portPart};dbname={$dbName}";
+    $dsn = "pgsql:host={$dbHost}{$portPart};dbname={$dbName};sslmode=require";
 
     $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
